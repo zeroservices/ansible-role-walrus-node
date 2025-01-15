@@ -13,13 +13,13 @@ FORCE=false
 
 # Optional metadata
 {% if walrus_image_url | default("") | length > 0 %}
-IMAGE_URL="{{ walrus_image_url }}"
+IMAGE_URL='{{ walrus_image_url }}'
 {% endif %}
 {% if walrus_project_url | default("") | length > 0 %}
-PROJECT_URL="{{ walrus_project_url }}"
+PROJECT_URL='{{ walrus_project_url }}'
 {% endif %}
 {% if walrus_description | default("") | length > 0 %}
-DESCRIPTION="{{ walrus_description }}"
+DESCRIPTION='{{ walrus_description }}'
 {% endif %}
 
 # Help function
@@ -39,9 +39,9 @@ check_connectivity() {
     local host="$1"
     local is_ip="$2"
     local warnings=0
-    
+
     echo "Checking external connectivity..."
-    
+
     # IPv4 check - with retry
     IPV4_EXT=""
     for i in {1..3}; do
@@ -55,7 +55,7 @@ check_connectivity() {
     else
         echo "External IPv4: $IPV4_EXT"
     fi
-    
+
     # IPv6 check - with retry
     IPV6_EXT=""
     for i in {1..3}; do
@@ -69,11 +69,11 @@ check_connectivity() {
     else
         echo "External IPv6: $IPV6_EXT"
     fi
-    
+
     # If SERVER_NAME is not an IP address, check DNS resolution
     if [[ "$is_ip" == "false" ]]; then
         echo "Checking DNS resolution for $host..."
-        
+
         # IPv4 DNS resolution - get only the A record
         IPV4_DNS=$(dig +short -t A "$host" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 || echo "")
         if [[ -z "$IPV4_DNS" ]]; then
@@ -86,7 +86,7 @@ check_connectivity() {
                 ((warnings++))
             fi
         fi
-        
+
         # IPv6 DNS resolution - get only the AAAA record
         IPV6_DNS=$(dig +short -t AAAA "$host" | grep -E '^[0-9a-fA-F:]+$' | head -n1 || echo "")
         if [[ -z "$IPV6_DNS" ]]; then
@@ -115,7 +115,7 @@ check_connectivity() {
             fi
         fi
     fi
-    
+
     if [[ $warnings -gt 0 ]]; then
         echo "Found $warnings warning(s). Please review the configuration carefully."
         read -p "Do you want to continue? (y/N) " -n 1 -r
