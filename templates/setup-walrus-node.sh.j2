@@ -9,6 +9,7 @@ PUBLIC_PORT="9185"
 WALRUS_DIR="/opt/walrus"
 SUI_RPC="https://mysten-rpc.testnet.sui.io:443"
 REGISTERING_THIRD_PARTY="0x82c175d88f488e95d9837b15b2c761ebc74008aa5f1331d3b0dd5c511b739d22"
+FORCE=false
 
 # Help function
 show_help() {
@@ -18,6 +19,7 @@ show_help() {
     echo "  --node-capacity CAP    Node capacity (e.g., '10TB') [default: $NODE_CAPACITY]"
     echo "  --node-name NAME       Node name [default: $NODE_NAME]"
     echo "  --public-port PORT     Public port [default: $PUBLIC_PORT]"
+    echo "  --force               Force overwrite of existing configuration"
     echo "  --help                 Show this help message"
 }
 
@@ -27,21 +29,30 @@ check_connectivity() {
     local is_ip="$2"
     local warnings=0
     
-    # Get external IPs
     echo "Checking external connectivity..."
     
-    # IPv4 check
-    IPV4_EXT=$(curl -4 -s ifconfig.co || echo "FAILED")
-    if [[ "$IPV4_EXT" == "FAILED" ]]; then
+    # IPv4 check - with retry
+    IPV4_EXT=""
+    for i in {1..3}; do
+        IPV4_EXT=$(curl -4 -s --connect-timeout 5 ifconfig.co || echo "")
+        if [[ -n "$IPV4_EXT" ]]; then break; fi
+        sleep 1
+    done
+    if [[ -z "$IPV4_EXT" ]]; then
         echo "Warning: Could not determine external IPv4 address"
         ((warnings++))
     else
         echo "External IPv4: $IPV4_EXT"
     fi
     
-    # IPv6 check
-    IPV6_EXT=$(curl -6 -s ifconfig.co || echo "FAILED")
-    if [[ "$IPV6_EXT" == "FAILED" ]]; then
+    # IPv6 check - with retry
+    IPV6_EXT=""
+    for i in {1..3}; do
+        IPV6_EXT=$(curl -6 -s --connect-timeout 5 ifconfig.co || echo "")
+        if [[ -n "$IPV6_EXT" ]]; then break; fi
+        sleep 1
+    done
+    if [[ -z "$IPV6_EXT" ]]; then
         echo "Warning: Could not determine external IPv6 address"
         ((warnings++))
     else
@@ -52,27 +63,27 @@ check_connectivity() {
     if [[ "$is_ip" == "false" ]]; then
         echo "Checking DNS resolution for $host..."
         
-        # IPv4 DNS resolution
-        IPV4_DNS=$(dig +short -t A "$host" | head -n1 || echo "FAILED")
-        if [[ "$IPV4_DNS" == "FAILED" || -z "$IPV4_DNS" ]]; then
+        # IPv4 DNS resolution - get only the A record
+        IPV4_DNS=$(dig +short -t A "$host" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 || echo "")
+        if [[ -z "$IPV4_DNS" ]]; then
             echo "Warning: No IPv4 DNS record found for $host"
             ((warnings++))
         else
             echo "DNS IPv4 resolution: $IPV4_DNS"
-            if [[ "$IPV4_EXT" != "FAILED" && "$IPV4_DNS" != "$IPV4_EXT" ]]; then
+            if [[ -n "$IPV4_EXT" && "$IPV4_DNS" != "$IPV4_EXT" ]]; then
                 echo "Warning: DNS IPv4 ($IPV4_DNS) doesn't match external IPv4 ($IPV4_EXT)"
                 ((warnings++))
             fi
         fi
         
-        # IPv6 DNS resolution
-        IPV6_DNS=$(dig +short -t AAAA "$host" | head -n1 || echo "FAILED")
-        if [[ "$IPV6_DNS" == "FAILED" || -z "$IPV6_DNS" ]]; then
+        # IPv6 DNS resolution - get only the AAAA record
+        IPV6_DNS=$(dig +short -t AAAA "$host" | grep -E '^[0-9a-fA-F:]+$' | head -n1 || echo "")
+        if [[ -z "$IPV6_DNS" ]]; then
             echo "Warning: No IPv6 DNS record found for $host"
             ((warnings++))
         else
             echo "DNS IPv6 resolution: $IPV6_DNS"
-            if [[ "$IPV6_EXT" != "FAILED" && "$IPV6_DNS" != "$IPV6_EXT" ]]; then
+            if [[ -n "$IPV6_EXT" && "$IPV6_DNS" != "$IPV6_EXT" ]]; then
                 echo "Warning: DNS IPv6 ($IPV6_DNS) doesn't match external IPv6 ($IPV6_EXT)"
                 ((warnings++))
             fi
@@ -81,13 +92,13 @@ check_connectivity() {
         # Direct IP comparison if SERVER_NAME is an IP
         if [[ "$host" =~ ":" ]]; then
             # IPv6 address
-            if [[ "$IPV6_EXT" != "FAILED" && "$host" != "$IPV6_EXT" ]]; then
+            if [[ -n "$IPV6_EXT" && "$host" != "$IPV6_EXT" ]]; then
                 echo "Warning: Provided IPv6 ($host) doesn't match external IPv6 ($IPV6_EXT)"
                 ((warnings++))
             fi
         else
             # IPv4 address
-            if [[ "$IPV4_EXT" != "FAILED" && "$host" != "$IPV4_EXT" ]]; then
+            if [[ -n "$IPV4_EXT" && "$host" != "$IPV4_EXT" ]]; then
                 echo "Warning: Provided IPv4 ($host) doesn't match external IPv4 ($IPV4_EXT)"
                 ((warnings++))
             fi
@@ -129,6 +140,10 @@ while [[ $# -gt 0 ]]; do
         --public-port)
             PUBLIC_PORT="$2"
             shift 2
+            ;;
+        --force)
+            FORCE=true
+            shift
             ;;
         --help)
             show_help
@@ -174,17 +189,25 @@ fi
 # Check connectivity
 check_connectivity "$SERVER_NAME" "$IS_IP"
 
+# Build setup command
+SETUP_CMD=("$WALRUS_DIR/bin/walrus-node" "setup"
+    --config-directory "$WALRUS_DIR/config"
+    --storage-path "$WALRUS_DIR/db"
+    --sui-rpc "$SUI_RPC"
+    --node-capacity "$NODE_CAPACITY"
+    --public-host "$SERVER_NAME"
+    --public-port "$PUBLIC_PORT"
+    --name "$NODE_NAME"
+    --registering-third-party "$REGISTERING_THIRD_PARTY")
+
+# Add force flag if specified
+if [[ "$FORCE" == "true" ]]; then
+    SETUP_CMD+=(--force)
+fi
+
 # Generate configuration
 echo "Generating node configuration..."
-"$WALRUS_DIR/bin/walrus-node" setup \
-    --config-directory "$WALRUS_DIR/config" \
-    --storage-path "$WALRUS_DIR/db" \
-    --sui-rpc "$SUI_RPC" \
-    --node-capacity "$NODE_CAPACITY" \
-    --public-host "$SERVER_NAME" \
-    --public-port "$PUBLIC_PORT" \
-    --name "$NODE_NAME" \
-    --registering-third-party "$REGISTERING_THIRD_PARTY"
+"${SETUP_CMD[@]}"
 
 echo "Configuration complete. Please review the following files:"
 echo "- $WALRUS_DIR/config/walrus-node.yaml"
