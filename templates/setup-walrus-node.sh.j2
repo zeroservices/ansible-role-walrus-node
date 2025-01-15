@@ -105,13 +105,6 @@ check_connectivity() {
         fi
     fi
     
-    # Test connectivity on specified port
-    echo "Testing port connectivity..."
-    if ! timeout 5 nc -zv "$host" "$PUBLIC_PORT" 2>/dev/null; then
-        echo "Warning: Unable to connect to $host:$PUBLIC_PORT"
-        ((warnings++))
-    fi
-    
     if [[ $warnings -gt 0 ]]; then
         echo "Found $warnings warning(s). Please review the configuration carefully."
         read -p "Do you want to continue? (y/N) " -n 1 -r
