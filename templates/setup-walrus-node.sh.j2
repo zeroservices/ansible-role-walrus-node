@@ -3,13 +3,24 @@ set -euo pipefail
 
 # Default values
 SERVER_NAME="{{ walrus_server_name }}"
-NODE_CAPACITY="1TB"
+NODE_CAPACITY="{{ walrus_node_capacity }}"
 NODE_NAME="{{ walrus_node_name }}"
-PUBLIC_PORT="9185"
+PUBLIC_PORT="{{ walrus_public_port }}"
 WALRUS_DIR="/opt/walrus"
-SUI_RPC="https://mysten-rpc.testnet.sui.io:443"
-REGISTERING_THIRD_PARTY="0x82c175d88f488e95d9837b15b2c761ebc74008aa5f1331d3b0dd5c511b739d22"
+SUI_RPC="{{ walrus_sui_rpc }}"
+REGISTERING_THIRD_PARTY="{{ walrus_registering_third_party }}"
 FORCE=false
+
+# Optional metadata
+{% if walrus_image_url | default("") | length > 0 %}
+IMAGE_URL="{{ walrus_image_url }}"
+{% endif %}
+{% if walrus_project_url | default("") | length > 0 %}
+PROJECT_URL="{{ walrus_project_url }}"
+{% endif %}
+{% if walrus_description | default("") | length > 0 %}
+DESCRIPTION="{{ walrus_description }}"
+{% endif %}
 
 # Help function
 show_help() {
@@ -192,6 +203,21 @@ SETUP_CMD=("$WALRUS_DIR/bin/walrus-node" "setup"
     --public-port "$PUBLIC_PORT"
     --name "$NODE_NAME"
     --registering-third-party "$REGISTERING_THIRD_PARTY")
+
+# Add optional metadata parameters if defined
+{% raw %}
+if [[ -n "${IMAGE_URL:-}" ]]; then
+    SETUP_CMD+=(--image-url "$IMAGE_URL")
+fi
+
+if [[ -n "${PROJECT_URL:-}" ]]; then
+    SETUP_CMD+=(--project-url "$PROJECT_URL")
+fi
+
+if [[ -n "${DESCRIPTION:-}" ]]; then
+    SETUP_CMD+=(--description "$DESCRIPTION")
+fi
+{% endraw %}
 
 # Add force flag if specified
 if [[ "$FORCE" == "true" ]]; then

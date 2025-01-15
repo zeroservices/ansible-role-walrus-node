@@ -11,10 +11,15 @@ walrus_binary_version: "1.9.0-3571c37"
 walrus_binary_url: "https://storage.googleapis.com/mysten-walrus-binaries/walrus-node-v{{ walrus_binary_version }}-ubuntu-x86_64"
 
 # These should be overridden in your inventory
+# Required Configuration
 walrus_server_name: "{{ ansible_fqdn }}"
 walrus_node_capacity: "1TB"  # Default, should be overridden
 walrus_node_name: "Default Node"  # Should be overridden
 walrus_public_port: 9185
+# Optional metadata
+walrus_image_url: ""
+walrus_project_url: ""
+walrus_description: ""
 
 walrus_sui_rpc: "https://mysten-rpc.testnet.sui.io:443"
 walrus_registering_third_party: "0x82c175d88f488e95d9837b15b2c761ebc74008aa5f1331d3b0dd5c511b739d22"
