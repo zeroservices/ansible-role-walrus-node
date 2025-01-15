@@ -1,0 +1,109 @@
+#!/bin/bash
+set -euo pipefail
+
+# Default values from Ansible, can be overridden
+SERVER_NAME="{{ walrus_server_name }}"
+NODE_CAPACITY="{{ walrus_node_capacity }}"
+NODE_NAME="{{ walrus_node_name }}"
+PUBLIC_PORT="{{ walrus_public_port }}"
+WALRUS_DIR="{{ walrus_base_dir }}"
+SUI_RPC="{{ walrus_sui_rpc }}"
+REGISTERING_THIRD_PARTY="{{ walrus_registering_third_party }}"
+
+# Help function
+show_help() {
+    echo "Usage: $0 [OPTIONS]"
+    echo "Configure Walrus node with the following options:"
+    echo "  --server-name NAME     Server name (DNS or IP) [default: $SERVER_NAME]"
+    echo "  --node-capacity CAP    Node capacity (e.g., '10TB') [default: $NODE_CAPACITY]"
+    echo "  --node-name NAME       Node name [default: $NODE_NAME]"
+    echo "  --public-port PORT     Public port [default: $PUBLIC_PORT]"
+    echo "  --help                 Show this help message"
+}
+
+# Parse command line arguments
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --server-name)
+            SERVER_NAME="$2"
+            shift 2
+            ;;
+        --node-capacity)
+            NODE_CAPACITY="$2"
+            shift 2
+            ;;
+        --node-name)
+            NODE_NAME="$2"
+            shift 2
+            ;;
+        --public-port)
+            PUBLIC_PORT="$2"
+            shift 2
+            ;;
+        --help)
+            show_help
+            exit 0
+            ;;
+        *)
+            echo "Unknown option: $1"
+            show_help
+            exit 1
+            ;;
+    esac
+done
+
+# Verify we're running as the correct user
+if [[ "$(whoami)" != "walrus" ]]; then
+    echo "This script must be run as the walrus user"
+    exit 1
+fi
+
+# Check if WALRUS_DIR environment variable is set
+if [[ -z "${WALRUS_DIR}" ]]; then
+    echo "WALRUS_DIR environment variable is not set"
+    exit 1
+fi
+
+# Verify binary exists and is executable
+if [[ ! -x "$WALRUS_DIR/bin/walrus-node" ]]; then
+    echo "walrus-node binary not found or not executable at $WALRUS_DIR/bin/walrus-node"
+    exit 1
+fi
+
+# Check binary version
+BINARY_VERSION=$("$WALRUS_DIR/bin/walrus-node" -V)
+echo "Binary version: $BINARY_VERSION"
+
+# Check external IP if not using DNS
+if [[ ! "$SERVER_NAME" =~ ^[a-zA-Z] ]]; then
+    EXTERNAL_IP=$(curl -s ifconfig.me)
+    echo "External IP: $EXTERNAL_IP"
+    if [[ "$SERVER_NAME" != "$EXTERNAL_IP" ]]; then
+        echo "Warning: SERVER_NAME ($SERVER_NAME) doesn't match external IP ($EXTERNAL_IP)"
+    fi
+else
+    # If using DNS, verify resolution
+    DNS_IP=$(dig +short "$SERVER_NAME")
+    EXTERNAL_IP=$(curl -s ifconfig.me)
+    echo "DNS resolution for $SERVER_NAME: $DNS_IP"
+    echo "External IP: $EXTERNAL_IP"
+    if [[ "$DNS_IP" != "$EXTERNAL_IP" ]]; then
+        echo "Warning: DNS resolution ($DNS_IP) doesn't match external IP ($EXTERNAL_IP)"
+    fi
+fi
+
+# Generate configuration
+echo "Generating node configuration..."
+"$WALRUS_DIR/bin/walrus-node" setup \
+    --config-directory "$WALRUS_DIR/config" \
+    --storage-path "$WALRUS_DIR/db" \
+    --sui-rpc "$SUI_RPC" \
+    --node-capacity "$NODE_CAPACITY" \
+    --public-host "$SERVER_NAME" \
+    --public-port "$PUBLIC_PORT" \
+    --name "$NODE_NAME" \
+    --registering-third-party "$REGISTERING_THIRD_PARTY"
+
+echo "Configuration complete. Please review the following files:"
+echo "- $WALRUS_DIR/config/walrus-node.yaml"
+echo "- $WALRUS_DIR/config/registration-params.yaml"

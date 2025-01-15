@@ -36,22 +36,13 @@
     mode: '0644'
   notify: Restart walrus-node
 
-# Commented out during testnet deplyoment
-#- name: Generate node configuration
-#  become: yes
-#  become_user: "{{ walrus_user }}"
-#  command: >
-#    {{ walrus_base_dir }}/bin/walrus-node setup
-#    --config-directory {{ walrus_base_dir }}/config
-#    --storage-path {{ walrus_base_dir }}/db
-#    --sui-rpc {{ walrus_sui_rpc }}
-#    --node-capacity "{{ walrus_node_capacity }}"
-#    --public-host {{ walrus_server_name }}
-#    --public-port {{ walrus_public_port }}
-#    --name "{{ walrus_node_name }}"
-#    --registering-third-party {{ walrus_registering_third_party }}
-#  args:
-#    creates: "{{ walrus_base_dir }}/config/walrus-node.yaml"
+- name: Install setup script
+  template:
+    src: setup-walrus-node.sh.j2
+    dest: "{{ walrus_base_dir }}/setup-walrus-node.sh"
+    mode: '0755'
+    owner: "{{ walrus_user }}"
+    group: "{{ walrus_group }}"
 
 - name: Enable and start walrus-node service
   systemd:
