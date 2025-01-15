@@ -1,0 +1,61 @@
+---
+- name: Create walrus group
+  group:
+    name: "{{ walrus_group }}"
+    state: present
+
+- name: Create walrus user
+  user:
+    name: "{{ walrus_user }}"
+    group: "{{ walrus_group }}"
+    shell: /bin/bash
+    system: yes
+    create_home: yes
+    state: present
+
+- name: Create walrus directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ walrus_user }}"
+    group: "{{ walrus_group }}"
+    mode: '0755'
+  loop: "{{ walrus_dirs }}"
+- name: Download walrus-node binary
+  get_url:
+    url: "{{ walrus_binary_url }}"
+    dest: "{{ walrus_base_dir }}/bin/walrus-node"
+    mode: '0755'
+    owner: "{{ walrus_user }}"
+    group: "{{ walrus_group }}"
+
+- name: Set up systemd service
+  template:
+    src: walrus-node.service.j2
+    dest: /etc/systemd/system/walrus-node.service
+    mode: '0644'
+  notify: Restart walrus-node
+
+# Commented out during testnet deplyoment
+#- name: Generate node configuration
+#  become: yes
+#  become_user: "{{ walrus_user }}"
+#  command: >
+#    {{ walrus_base_dir }}/bin/walrus-node setup
+#    --config-directory {{ walrus_base_dir }}/config
+#    --storage-path {{ walrus_base_dir }}/db
+#    --sui-rpc {{ walrus_sui_rpc }}
+#    --node-capacity "{{ walrus_node_capacity }}"
+#    --public-host {{ walrus_server_name }}
+#    --public-port {{ walrus_public_port }}
+#    --name "{{ walrus_node_name }}"
+#    --registering-third-party {{ walrus_registering_third_party }}
+#  args:
+#    creates: "{{ walrus_base_dir }}/config/walrus-node.yaml"
+
+- name: Enable and start walrus-node service
+  systemd:
+    name: walrus-node
+    enabled: yes
+    state: started
+    daemon_reload: yes

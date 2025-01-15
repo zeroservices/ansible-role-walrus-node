@@ -1,0 +1,14 @@
+[Unit]
+Description=Walrus Node
+
+[Service]
+User={{ walrus_user }}
+{% for key, value in walrus_env.items() %}
+Environment={{ key }}={{ value }}
+{% endfor %}
+ExecStart={{ walrus_base_dir }}/bin/walrus-node run --config-path {{ walrus_base_dir }}/config/walrus-node.yaml
+Restart=always
+LimitNOFILE=4294967296
+
+[Install]
+WantedBy=multi-user.target

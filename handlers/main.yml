@@ -1,0 +1,5 @@
+---
+- name: Restart walrus-node
+  systemd:
+    name: walrus-node
+    state: restarted
