@@ -4,6 +4,7 @@ walrus_base_dir: /opt/walrus
 walrus_dirs:
   - "{{ walrus_base_dir }}"
   - "{{ walrus_base_dir }}/config"
+  - "{{ walrus_base_dir }}/wallets"
   - "{{ walrus_base_dir }}/bin"
   - "{{ walrus_base_dir }}/db"
 
