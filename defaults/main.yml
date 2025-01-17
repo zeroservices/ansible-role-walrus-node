@@ -8,8 +8,8 @@ walrus_dirs:
   - "{{ walrus_base_dir }}/bin"
   - "{{ walrus_base_dir }}/db"
 
-walrus_binary_version: "1.9.0-3571c37"
-walrus_binary_url: "https://storage.googleapis.com/mysten-walrus-binaries/walrus-node-v{{ walrus_binary_version }}-ubuntu-x86_64"
+walrus_binary_version: "v1.9.0-3571c37"
+walrus_binary_url: "https://storage.googleapis.com/mysten-walrus-binaries/walrus-node-{{ walrus_binary_version }}-ubuntu-x86_64"
 
 # These should be overridden in your inventory
 # Required Configuration
