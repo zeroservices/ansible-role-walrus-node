@@ -4,9 +4,11 @@ walrus_base_dir: /opt/walrus
 walrus_dirs:
   - "{{ walrus_base_dir }}"
   - "{{ walrus_base_dir }}/config"
+  - "{{ walrus_base_dir }}/config/tls"
   - "{{ walrus_base_dir }}/wallets"
   - "{{ walrus_base_dir }}/bin"
   - "{{ walrus_base_dir }}/db"
+  - "{{ walrus_base_dir }}/config/tls"
 
 walrus_binary_version: "v1.9.0-3571c37"
 walrus_binary_url: "https://storage.googleapis.com/mysten-walrus-binaries/walrus-node-{{ walrus_binary_version }}-ubuntu-x86_64"
