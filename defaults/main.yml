@@ -20,6 +20,7 @@ walrus_server_name: "{{ ansible_fqdn }}"
 walrus_node_capacity: "1TB"  # Default, should be overridden
 walrus_node_name: "Default Node"  # Should be overridden
 walrus_public_port: 9185
+walrus_prometheus_port: 9184
 # Optional metadata
 walrus_image_url: ""
 walrus_project_url: ""

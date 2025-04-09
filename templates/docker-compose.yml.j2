@@ -16,3 +16,4 @@ services:
     user: "{{ walrus_user_id }}:{{ walrus_group_id }}"
     ports:
       - "{{ walrus_public_port }}:{{ walrus_public_port }}"
+      - "{{ walrus_prometheus_port }}:{{ walrus_prometheus_port }}"
