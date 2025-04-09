@@ -1,5 +1,10 @@
 ---
 - name: Restart walrus-node
-  systemd:
-    name: walrus-node
-    state: restarted
+  community.docker.docker_compose_v2:
+    project_src: "{{ walrus_base_dir }}"
+    files:
+      - docker-compose.yml
+    state: present
+    pull: "always"
+  become: yes
+  become_user: "{{ walrus_user }}"

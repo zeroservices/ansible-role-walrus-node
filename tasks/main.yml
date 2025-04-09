@@ -12,6 +12,12 @@
     system: yes
     create_home: yes
     state: present
+  register: walrus_user_info
+
+- name: Set user and group ID variables
+  set_fact:
+    walrus_user_id: "{{ walrus_user_info.uid }}"
+    walrus_group_id: "{{ walrus_user_info.group }}"
 
 - name: Create walrus directories
   file:
@@ -21,20 +27,6 @@
     group: "{{ walrus_group }}"
     mode: '0755'
   loop: "{{ walrus_dirs }}"
-- name: Download walrus-node binary
-  get_url:
-    url: "{{ walrus_binary_url }}"
-    dest: "{{ walrus_base_dir }}/bin/walrus-node"
-    mode: '0755'
-    owner: "{{ walrus_user }}"
-    group: "{{ walrus_group }}"
-
-- name: Set up systemd service
-  template:
-    src: walrus-node.service.j2
-    dest: /etc/systemd/system/walrus-node.service
-    mode: '0644'
-  notify: Restart walrus-node
 
 - name: Install setup script
   template:
@@ -44,9 +36,29 @@
     owner: "{{ walrus_user }}"
     group: "{{ walrus_group }}"
 
-- name: Enable and start walrus-node service
-  systemd:
-    name: walrus-node
-    enabled: yes
-    state: started
-    daemon_reload: yes
+# Set proper system limits for the walrus user
+- name: Configure user limits for walrus
+  pam_limits:
+    domain: "{{ walrus_user }}"
+    limit_type: "{{ item.limit_type }}"
+    limit_item: "{{ item.limit_item }}"
+    value: "{{ item.value }}"
+  loop:
+    - { limit_type: soft, limit_item: nofile, value: 1048576 }
+    - { limit_type: hard, limit_item: nofile, value: 1048576 }
+
+- name: Create docker-compose.yml
+  template:
+    src: docker-compose.yml.j2
+    dest: "{{ walrus_base_dir }}/docker-compose.yml"
+    owner: "{{ walrus_user }}"
+    group: "{{ walrus_group }}"
+    mode: '0644'
+
+- name: Deploy and run walrus service with Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ walrus_base_dir }}"
+    files:
+      - docker-compose.yml
+    state: present
+    pull: "always"

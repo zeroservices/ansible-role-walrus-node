@@ -10,8 +10,9 @@ walrus_dirs:
   - "{{ walrus_base_dir }}/db"
   - "{{ walrus_base_dir }}/config/tls"
 
-walrus_binary_version: "v1.9.0-3571c37"
-walrus_binary_url: "https://storage.googleapis.com/mysten-walrus-binaries/walrus-node-{{ walrus_binary_version }}-ubuntu-x86_64"
+# Docker settings
+walrus_docker_image: mysten/walrus-service
+walrus_docker_tag: testnet-v1.20.1
 
 # These should be overridden in your inventory
 # Required Configuration
@@ -31,4 +32,4 @@ walrus_registering_third_party: "0x82c175d88f488e95d9837b15b2c761ebc74008aa5f133
 walrus_env:
   RUST_BACKTRACE: "1"
   RUST_LOG: "info"
-  WALRUS_DIR: "{{ walrus_base_dir }}"
+  WALRUS_DIR: "/opt/walrus"  # Path inside the container
