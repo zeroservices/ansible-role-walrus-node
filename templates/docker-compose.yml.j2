@@ -1,0 +1,18 @@
+services:
+  walrus-node:
+    image: "{{ walrus_docker_image }}:{{ walrus_docker_tag }}"
+    container_name: walrus-node
+    restart: always
+    environment:
+{% for key, value in walrus_env.items() %}
+      {{ key }}: "{{ value }}"
+{% endfor %}
+    volumes:
+      - "{{ walrus_base_dir }}/db:/opt/walrus/db"
+      - "{{ walrus_base_dir }}/wallets:/opt/walrus/wallets"
+      - "{{ walrus_base_dir }}/config:/opt/walrus/config"
+    command: ["/opt/walrus/bin/walrus-node", "run", "--config-path", "/opt/walrus/config/walrus-node.yaml"]
+    privileged: true
+    user: "{{ walrus_user_id }}:{{ walrus_group_id }}"
+    ports:
+      - "{{ walrus_public_port }}:{{ walrus_public_port }}"
