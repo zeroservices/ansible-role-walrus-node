@@ -8,11 +8,10 @@ walrus_dirs:
   - "{{ walrus_base_dir }}/wallets"
   - "{{ walrus_base_dir }}/bin"
   - "{{ walrus_base_dir }}/db"
-  - "{{ walrus_base_dir }}/config/tls"
 
 # Docker settings
 walrus_docker_image: mysten/walrus-service
-walrus_docker_tag: testnet-v1.20.1
+walrus_docker_tag: testnet
 
 # These should be overridden in your inventory
 # Required Configuration
